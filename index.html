@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade 9 Science: Waves Part 1 (Exam 2)</title>
+    
+    <!-- 1. Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Font Configuration -->
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+        }
+        /* Smooth Scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f5f5f4; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #a8a29e; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #78716c; 
+        }
+        /* Animation utilities */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONS (SVG Components) ---
+        const Clock = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+        const Download = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
+        const AlertCircle = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>;
+        const AlertTriangle = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
+        const CheckCircle = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+        const XCircle = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>;
+        const ChevronRight = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>;
+        const Save = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>;
+
+        // --- DATA ---
+        const EXAM_DURATION_MINUTES = 90;
+        const TOTAL_MARKS = 60;
+        
+        const QUESTIONS = [
+            // --- SECTION 1: MCQs ---
+            {
+                id: 1, type: 'mcq', category: 'Theoretical',
+                question: "What is the primary function of a wave in physics?",
+                options: ["To transfer matter from one place to another", "To transfer energy without moving the medium itself", "To create permanent displacement in particles", "To generate wind and ocean currents"],
+                correctAnswer: 1, hint: "Think about what happens to a floating bottle when waves pass by—does it travel across the ocean or just bob up and down?"
+            },
+            {
+                id: 2, type: 'mcq', category: 'Theoretical',
+                question: "In a transverse wave, how do particles of the medium move relative to the direction of energy transfer?",
+                options: ["Parallel (in the same direction)", "Perpendicular (at right angles)", "In circular loops", "They remain completely stationary"],
+                correctAnswer: 1, hint: "Visualize shaking a rope up and down—does the rope itself move forward, or do the pulses travel while the rope moves differently?"
+            },
+            {
+                id: 3, type: 'mcq', category: 'Theoretical',
+                question: "Which of the following represents the maximum displacement from the rest position in a wave?",
+                options: ["Wavelength", "Frequency", "Amplitude", "Period"],
+                correctAnswer: 2, hint: "Imagine the 'height' of a wave's peak or the 'depth' of its trough measured from the calm water level."
+            },
+            {
+                id: 4, type: 'mcq', category: 'Theoretical',
+                question: "The unit 'Hertz' (Hz) measures which wave property?",
+                options: ["Speed", "Wavelength", "Frequency", "Amplitude"],
+                correctAnswer: 2, hint: "This measures how often something happens per second—think about counting how many wave crests pass a point each second."
+            },
+            {
+                id: 5, type: 'mcq', category: 'Analytical',
+                question: "What is the mathematical relationship between frequency (f) and period (T)?",
+                options: ["f = T²", "T = f + 1", "f = 1/T", "They are not related"],
+                correctAnswer: 2, hint: "If a wave takes 0.5 seconds to complete one cycle (period), how many cycles happen in 1 second? This is the frequency."
+            },
+            {
+                id: 6, type: 'mcq', category: 'Theoretical',
+                question: "Which type of wave is characterized by compressions and rarefactions?",
+                options: ["Transverse wave", "Electromagnetic wave", "Longitudinal wave", "Surface wave"],
+                correctAnswer: 2, hint: "Sound travels this way—think about how air particles bunch up together and then spread apart as sound passes through."
+            },
+            {
+                id: 7, type: 'mcq', category: 'Theoretical',
+                question: "A radar system uses electromagnetic waves to detect ships. What is unique about electromagnetic waves?",
+                options: ["They require water to travel", "They are longitudinal waves", "They are transverse waves that can travel through vacuum", "They cannot reflect off objects"],
+                correctAnswer: 2, hint: "Light is an electromagnetic wave—does it need air or water to reach you from the sun?"
+            },
+            {
+                id: 8, type: 'mcq', category: 'Analytical',
+                question: "According to the wave equation v = f × λ, what happens to wavelength if frequency increases while speed stays constant?",
+                options: ["Wavelength increases", "Wavelength decreases", "Wavelength doubles", "Wavelength remains unchanged"],
+                correctAnswer: 1, hint: "This is like a trade-off—if waves pass a point more frequently, what must happen to the space between them?"
+            },
+            {
+                id: 9, type: 'mcq', category: 'Analytical',
+                question: "Table Analysis: Which statement correctly completes the missing Wavelengths for Air (340m/s, 200Hz), Water (1500m/s, 100Hz), and Steel (5960m/s, 500Hz)?",
+                options: ["Air: 1.7m, Water: 15m, Steel: 11.92m", "Air: 68,000m, Water: 150,000m, Steel: 2,980,000m", "Air: 1.7m, Water: 15m, Steel: 119.2m", "Air: 0.59m, Water: 0.15m, Steel: 0.84m"],
+                correctAnswer: 0, hint: "Use the wave equation formula λ = v/f. Calculate each value separately.",
+                data: { type: 'table', content: [['Medium', 'Speed (m/s)', 'Freq (Hz)', 'λ (m)'], ['Air', '340', '200', '?'], ['Water', '1500', '100', '?'], ['Steel', '5960', '500', '?']] }
+            },
+            {
+                id: 10, type: 'mcq', category: 'Theoretical',
+                question: "What does amplitude physically represent about a wave?",
+                options: ["Its speed through a medium", "Its energy or intensity", "The distance it travels", "The number of cycles per second"],
+                correctAnswer: 1, hint: "A large ocean wave carries more destructive power than a small ripple—what property determines this 'power'?"
+            },
+            {
+                id: 11, type: 'mcq', category: 'Theoretical',
+                question: "The distance from one crest to the next crest is called:",
+                options: ["Amplitude", "Period", "Wavelength", "Wave height"],
+                correctAnswer: 2, hint: "This is a 'spatial' measurement—think about measuring the length of one complete wave cycle in space, not time."
+            },
+            {
+                id: 12, type: 'mcq', category: 'Analytical',
+                question: "Which graph correctly shows the relationship between frequency and period?",
+                options: ["Graph A: Linear increasing line", "Graph B: Curved parabola", "Graph C: Hyperbolic curve (decreasing)", "Graph D: Horizontal straight line"],
+                correctAnswer: 2, hint: "Since T = 1/f, as frequency gets larger, what happens to the period? This creates an inverse relationship."
+            },
+            {
+                id: 13, type: 'mcq', category: 'Theoretical',
+                question: "In a longitudinal wave, particles oscillate:",
+                options: ["Up and down only", "Left and right only", "Parallel to the wave direction", "In random directions"],
+                correctAnswer: 2, hint: "Push a spring coil forward and back—the coils move in the same direction you push, while the disturbance travels through."
+            },
+            {
+                id: 14, type: 'mcq', category: 'Analytical',
+                question: "A dolphin produces ultrasound waves at 2,000 Hz traveling through water at 1,500 m/s. What is the wavelength?",
+                options: ["0.75 meters", "3,000,000 meters", "1.33 meters", "7.50 meters"],
+                correctAnswer: 0, hint: "Rearrange the wave equation to λ = v/f."
+            },
+            {
+                id: 15, type: 'mcq', category: 'Analytical',
+                question: "A sinusoidal wave shows 3 complete cycles in 0.6 seconds. What is the period of this wave?",
+                options: ["0.2 seconds", "1.8 seconds", "0.6 seconds", "Cannot be determined"],
+                correctAnswer: 0, hint: "Period is the time for ONE complete cycle. If three cycles take 0.6 seconds, how long does one cycle take?"
+            },
+            {
+                id: 16, type: 'mcq', category: 'Analytical',
+                question: "Two waves have the same frequency but different amplitudes. Which statement is TRUE?",
+                options: ["The higher amplitude wave travels faster", "Both waves transfer the same amount of energy", "The higher amplitude wave carries more energy", "Their wavelengths must be different"],
+                correctAnswer: 2, hint: "Frequency determines timing; amplitude determines 'strength'. What does amplitude affect?"
+            },
+            {
+                id: 17, type: 'mcq', category: 'Theoretical',
+                question: "Which of the following is NOT a transverse wave?",
+                options: ["Light wave", "Water ripple", "Sound wave", "Radio wave"],
+                correctAnswer: 2, hint: "Remember the two main types—transverse (perpendicular) and longitudinal (parallel). Sound is a classic example of one type."
+            },
+            {
+                id: 18, type: 'mcq', category: 'Analytical',
+                question: "Whisper (200Hz, 1.7m λ). Shout (200Hz, ? λ). If speed is constant in air, what is the Shout's wavelength?",
+                options: ["0.425 m", "1.7 m", "3.4 m", "Cannot be determined without speed"],
+                correctAnswer: 1, hint: "The shout has the same FREQUENCY as the whisper. Since speed is constant in air, wavelength depends only on frequency."
+            },
+            {
+                id: 19, type: 'mcq', category: 'Theoretical',
+                question: "The 'rest position' in a wave refers to:",
+                options: ["The highest point of the wave", "The lowest point of the wave", "The equilibrium position without disturbance", "The point where the wave stops moving"],
+                correctAnswer: 2, hint: "This is where particles would be if there were no wave at all—picture calm water before you drop a pebble."
+            },
+            {
+                id: 20, type: 'mcq', category: 'Analytical',
+                question: "A wave completes 50 cycles in 10 seconds. What is its period?",
+                options: ["5 seconds", "0.2 seconds", "500 seconds", "0.5 seconds"],
+                correctAnswer: 1, hint: "If 50 cycles take 10 seconds, how many seconds does ONE cycle take? Divide total time by number of cycles."
+            },
+            {
+                id: 21, type: 'mcq', category: 'Theoretical',
+                question: "Rarefaction in a longitudinal wave is best described as:",
+                options: ["An area of high pressure where particles are close together", "An area of low pressure where particles are spread apart", "The maximum displacement point", "The beginning of the wave"],
+                correctAnswer: 1, hint: "Think 'rare' = scarce or spread out. In sound waves, this is the 'thinning out' of air particles."
+            },
+            {
+                id: 22, type: 'mcq', category: 'Analytical',
+                question: "Graph Analysis: Wave A (long λ), Wave B (long λ), Wave C (short λ), Wave D (short λ). Which two have the same frequency?",
+                options: ["A and B", "C and D", "A and C", "Cannot be determined"],
+                correctAnswer: 0, hint: "Frequency is related to wavelength (when speed is constant). Waves with similar 'spacing' between crests have similar frequencies."
+            },
+            {
+                id: 23, type: 'mcq', category: 'Analytical',
+                question: "If a wave's amplitude is doubled while frequency remains the same, what happens to its speed?",
+                options: ["It doubles", "It halves", "It remains unchanged", "It increases four times"],
+                correctAnswer: 2, hint: "Speed depends on the medium and sometimes frequency, but NOT amplitude. Think about whether a loud sound travels faster than a quiet sound."
+            },
+            {
+                id: 24, type: 'mcq', category: 'Theoretical',
+                question: "Which measurement requires knowledge of both time and distance?",
+                options: ["Amplitude", "Wavelength", "Wave speed", "Frequency"],
+                correctAnswer: 2, hint: "Speed always involves distance divided by time. Which wave property combines these two concepts?"
+            },
+            {
+                id: 25, type: 'mcq', category: 'Analytical',
+                question: "Based on data: Radar (Microwave) reflects off objects. Ultrasound penetrates tissue. Why is Radar used for navigation?",
+                options: ["Radar has lower frequency than ultrasound", "Electromagnetic waves travel faster than sound waves", "Radar waves reflect off solid objects; ultrasound penetrates", "Ultrasound cannot be produced at high frequencies"],
+                correctAnswer: 2, hint: "Look at the key feature. What happens when each wave hits different materials?"
+            },
+            
+            // --- SECTION 2: OPEN ENDED ---
+            {
+                id: 26, type: 'text', category: 'Analytical',
+                question: "Ocean Navigation: Echo Time = 0.002s. Speed = 3,000,000 m/s. Calculate Distance to Object A.",
+                acceptedKeywords: ["3000", "3000m", "3 km", "3000 meters"],
+                hint: "Distance = (Speed × Time) / 2",
+                suggestedAnswer: "3000 meters"
+            },
+            {
+                id: 27, type: 'text', category: 'Analytical',
+                question: "Guitar Physics: Wave 1 (Amp 3mm) vs Wave 2 (Amp 6mm). Which is louder and by what factor?",
+                acceptedKeywords: ["wave 2", "4 times", "4x", "quadruple"],
+                hint: "Intensity is proportional to Amplitude squared (2² = 4).",
+                suggestedAnswer: "Wave 2, 4 times louder"
+            },
+            {
+                id: 28, type: 'text', category: 'Analytical',
+                question: "Earthquake: P-wave Speed = 8.0 km/s. Period = 0.5s. Calculate Wavelength (km).",
+                acceptedKeywords: ["4", "4km", "4 km"],
+                hint: "First find frequency (f=1/T = 2), then λ = v/f.",
+                suggestedAnswer: "4 km"
+            },
+            {
+                id: 29, type: 'text', category: 'Analytical',
+                question: "Sound in Air (v=340 m/s). Frequency = 170 Hz. Calculate Wavelength.",
+                acceptedKeywords: ["2", "2m", "2 meters"],
+                hint: "λ = v / f",
+                suggestedAnswer: "2 meters"
+            },
+            {
+                id: 30, type: 'text', category: 'Analytical',
+                question: "Dolphin: Frequency 100 kHz (100,000 Hz). Speed 1,500 m/s. Calculate Wavelength in mm.",
+                acceptedKeywords: ["15", "15mm", "15 mm"],
+                hint: "λ = 1500 / 100000 = 0.015m. Convert to mm.",
+                suggestedAnswer: "15 mm"
+            },
+            {
+                id: 31, type: 'text', category: 'Analytical',
+                question: "Radar: As frequency increases from 1GHz to 10GHz, minimum detectable size decreases. What is this relationship called?",
+                acceptedKeywords: ["inverse", "indirect", "opposite"],
+                hint: "As one goes up, the other goes down.",
+                suggestedAnswer: "Inverse relationship"
+            },
+            {
+                id: 32, type: 'text', category: 'Analytical',
+                question: "Medical Ultrasound: Why can't 5 MHz penetrate as deep as 2 MHz?",
+                acceptedKeywords: ["absorb", "scatter", "attenuate", "wavelength", "short"],
+                hint: "Higher frequency means shorter wavelength, which gets absorbed more easily.",
+                suggestedAnswer: "Higher frequencies are absorbed/scattered more."
+            },
+            {
+                id: 33, type: 'text', category: 'Analytical',
+                question: "Tsunami: Deep ocean λ=200km. Near shore λ=10km. What happens to speed as it approaches shore?",
+                acceptedKeywords: ["decrease", "slow", "lower", "reduce"],
+                hint: "Speed depends on depth. Less depth = less speed.",
+                suggestedAnswer: "It decreases (slows down)"
+            },
+            {
+                id: 34, type: 'text', category: 'Analytical',
+                question: "Satellite: Distance = 36,000 km. Speed = 300,000 km/s. Calculate Round-trip Time.",
+                acceptedKeywords: ["0.24", "0.24s", "0.24 seconds"],
+                hint: "Total distance = 72,000 km. Time = Dist / Speed.",
+                suggestedAnswer: "0.24 seconds"
+            },
+            {
+                id: 35, type: 'text', category: 'Analytical',
+                question: "Acoustics: Echo heard after 0.1s. Speed = 340 m/s. Calculate distance to wall.",
+                acceptedKeywords: ["17", "17m", "17 meters"],
+                hint: "Distance = (340 * 0.1) / 2",
+                suggestedAnswer: "17 meters"
+            }
+        ];
+
+        // --- MAIN APP COMPONENT ---
+        function ExamApp() {
+            const [screen, setScreen] = useState('welcome');
+            const [studentName, setStudentName] = useState('');
+            const [studentNumber, setStudentNumber] = useState('');
+            const [timeLeft, setTimeLeft] = useState(EXAM_DURATION_MINUTES * 60);
+            const [answers, setAnswers] = useState({});
+            const [showHints, setShowHints] = useState({});
+            const [showConfirmModal, setShowConfirmModal] = useState(false);
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const timerRef = useRef(null);
+
+            // --- TIMER LOGIC ---
+            useEffect(() => {
+                if (screen === 'exam') {
+                    timerRef.current = setInterval(() => {
+                        setTimeLeft((prev) => {
+                            if (prev <= 1) {
+                                handleFinalSubmit(); // Auto-submit
+                                return 0;
+                            }
+                            return prev - 1;
+                        });
+                    }, 1000);
+                }
+                return () => {
+                    if (timerRef.current) clearInterval(timerRef.current);
+                };
+            }, [screen]);
+
+            const formatTime = (seconds) => {
+                const m = Math.floor(seconds / 60);
+                const s = seconds % 60;
+                return `${m}:${s < 10 ? '0' : ''}${s}`;
+            };
+
+            const handleStart = () => {
+                if (studentName.trim() && studentNumber.trim()) {
+                    setScreen('exam');
+                    window.scrollTo(0, 0);
+                } else {
+                    alert("Please enter both Name and Student Number.");
+                }
+            };
+
+            const handleAnswerChange = (qId, value) => {
+                setAnswers(prev => ({ ...prev, [qId]: value }));
+            };
+
+            const toggleHint = (qId) => {
+                setShowHints(prev => ({ ...prev, [qId]: !prev[qId] }));
+            };
+
+            const triggerSubmit = () => {
+                setShowConfirmModal(true);
+            };
+
+            const handleFinalSubmit = () => {
+                setIsSubmitting(true);
+                if (timerRef.current) clearInterval(timerRef.current);
+                setTimeout(() => {
+                    setShowConfirmModal(false);
+                    setIsSubmitting(false);
+                    setScreen('report');
+                    window.scrollTo(0, 0);
+                }, 1500);
+            };
+
+            // --- GRADING ENGINE ---
+            const calculateGrade = () => {
+                let score = 0;
+                let theoreticalScore = 0;
+                let analyticalScore = 0;
+                let totalTheoretical = 0;
+                let totalAnalytical = 0;
+                const reportData = [];
+
+                QUESTIONS.forEach(q => {
+                    let isCorrect = false;
+                    const userAnswer = answers[q.id];
+
+                    if (q.category === 'Theoretical') totalTheoretical++;
+                    else totalAnalytical++;
+
+                    if (q.type === 'mcq') {
+                        if (userAnswer === q.correctAnswer) {
+                            score++; // 2 marks logic could apply here, but keeping 1 for simplicity of stats, scaled later?
+                            // Actually prompt said MCQs are 2 marks each.
+                            // Let's stick to raw count for percentage logic for simplicity, or implement weighting.
+                            // Implementation: Standard count 1pt per question for percentage, display weighted score in report if needed.
+                            // Prompt said "Total Marks: 60". 25*2 + 10*1 = 60.
+                            isCorrect = true;
+                            if (q.category === 'Theoretical') theoreticalScore++;
+                            else analyticalScore++;
+                        }
+                    } else if (q.type === 'text') {
+                        if (userAnswer && typeof userAnswer === 'string') {
+                            const trimmedAnswer = userAnswer.toString().trim();
+                            if (trimmedAnswer.length > 0) {
+                                const lowerUser = trimmedAnswer.toLowerCase();
+                                const match = q.acceptedKeywords.some(keyword => lowerUser.includes(keyword.toLowerCase()));
+                                if (match) {
+                                    score++;
+                                    isCorrect = true;
+                                    if (q.category === 'Theoretical') theoreticalScore++;
+                                    else analyticalScore++;
+                                }
+                            }
+                        }
+                    }
+
+                    reportData.push({
+                        id: q.id,
+                        type: q.type,
+                        question: q.question,
+                        userAnswer: userAnswer,
+                        correct: isCorrect,
+                        correctAnswerDisplay: q.type === 'mcq' ? q.options[q.correctAnswer] : q.suggestedAnswer,
+                        explanation: q.hint
+                    });
+                });
+                
+                // WEIGHTED SCORING (25 MCQs * 2 + 10 Open * 1 = 60)
+                let weightedScore = 0;
+                reportData.forEach(item => {
+                    if (item.correct) {
+                        weightedScore += (item.type === 'mcq' ? 2 : 1);
+                    }
+                });
+
+                return {
+                    totalScore: weightedScore,
+                    maxScore: TOTAL_MARKS,
+                    percentage: Math.round((weightedScore / TOTAL_MARKS) * 100),
+                    theoreticalPercentage: totalTheoretical > 0 ? Math.round((theoreticalScore / totalTheoretical) * 100) : 0,
+                    analyticalPercentage: totalAnalytical > 0 ? Math.round((analyticalScore / totalAnalytical) * 100) : 0,
+                    reportData
+                };
+            };
+
+            // --- DOWNLOAD REPORT ---
+            const downloadReport = (stats) => {
+                const date = new Date().toLocaleDateString();
+                let content = `GRADING REPORT\nGrade 9 Science: Waves Part 1 (Exam 2)\nStudent: ${studentName} (${studentNumber})\nDate: ${date}\n\n`;
+                content += `OVERALL SCORE: ${stats.totalScore}/${stats.maxScore} (${stats.percentage}%)\n`;
+                content += `Theoretical Accuracy: ${stats.theoreticalPercentage}%\n`;
+                content += `Analytical Accuracy: ${stats.analyticalPercentage}%\n\n`;
+                
+                content += `--- STRENGTHS & WEAKNESSES ---\n`;
+                if (stats.theoreticalPercentage > 75) content += "Strength: Excellent grasp of theoretical concepts and definitions.\n";
+                else content += "Improvement Area: Review basic wave definitions and properties (Types of waves, Anatomy).\n";
+                
+                if (stats.analyticalPercentage > 75) content += "Strength: Strong ability to apply formulas and analyze data tables.\n";
+                else content += "Improvement Area: Practice using the Wave Equation (v = f * lambda) and graph interpretation.\n\n";
+
+                content += `--- DETAILED ANSWER KEY ---\n`;
+                stats.reportData.forEach((item) => {
+                    content += `Q${item.id}: ${item.question}\n`;
+                    content += `Your Answer: ${item.userAnswer || "(No Answer)"}\n`;
+                    content += `Correct Answer: ${item.correctAnswerDisplay}\n`;
+                    content += `Result: ${item.correct ? "CORRECT" : "INCORRECT"} (${item.type === 'mcq' ? '2 marks' : '1 mark'})\n`;
+                    content += `Hint/Explanation: ${item.explanation}\n\n`;
+                });
+
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Grading_Report_${studentName.replace(/\s+/g, '_')}.txt`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+            };
+
+            // --- WELCOME SCREEN ---
+            if (screen === 'welcome') {
+                return (
+                    <div className="min-h-screen bg-stone-100 flex items-center justify-center font-serif p-4">
+                        <div className="max-w-2xl w-full bg-white shadow-2xl p-12 border border-stone-300 relative">
+                            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-900 to-blue-700"></div>
+                            
+                            <h1 className="text-4xl font-bold text-center mb-2 text-stone-900">Grade 9 Science: Waves</h1>
+                            <h2 className="text-xl text-center mb-8 text-stone-600 italic">Exam Paper 2</h2>
+
+                            <div className="space-y-6">
+                                <div className="bg-blue-50 p-6 rounded-lg border border-blue-100">
+                                    <h3 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                                        <Clock /> Exam Details
+                                    </h3>
+                                    <ul className="list-disc list-inside text-blue-800 space-y-1">
+                                        <li>Duration: 90 Minutes</li>
+                                        <li>Total Marks: 60</li>
+                                        <li>Section 1: 25 MCQs (2 Marks Each)</li>
+                                        <li>Section 2: 10 Open-Ended (1 Mark Each)</li>
+                                    </ul>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-stone-700 font-bold mb-1">Student Full Name</label>
+                                        <input 
+                                            type="text" 
+                                            value={studentName}
+                                            onChange={(e) => setStudentName(e.target.value)}
+                                            className="w-full p-3 border border-stone-300 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+                                            placeholder="e.g. John Doe"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-stone-700 font-bold mb-1">Student Number</label>
+                                        <input 
+                                            type="text" 
+                                            value={studentNumber}
+                                            onChange={(e) => setStudentNumber(e.target.value)}
+                                            className="w-full p-3 border border-stone-300 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+                                            placeholder="e.g. 2024001"
+                                        />
+                                    </div>
+                                </div>
+
+                                <button 
+                                    onClick={handleStart}
+                                    className="w-full bg-stone-900 text-white py-4 rounded font-bold text-lg hover:bg-stone-800 transition-colors shadow-lg flex items-center justify-center gap-2"
+                                >
+                                    Start Examination <ChevronRight />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // --- EXAM SCREEN ---
+            if (screen === 'exam') {
+                return (
+                    <div className="min-h-screen bg-stone-50 font-serif pb-20 scroll-smooth">
+                        <div className="sticky top-0 z-50 bg-white shadow-md border-b border-stone-200 px-6 py-3 flex justify-between items-center transition-all duration-300">
+                            <div>
+                                <h1 className="font-bold text-stone-800 hidden md:block">Grade 9 Science (Paper 2)</h1>
+                                <p className="text-sm text-stone-500">{studentName} ({studentNumber})</p>
+                            </div>
+                            <div className={`flex items-center gap-2 text-xl font-bold font-mono px-4 py-2 rounded ${timeLeft < 300 ? 'bg-red-100 text-red-600 animate-pulse' : 'bg-stone-100 text-stone-700'}`}>
+                                <Clock />
+                                {formatTime(timeLeft)}
+                            </div>
+                            <button 
+                                onClick={triggerSubmit}
+                                className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition shadow flex items-center gap-2"
+                            >
+                                <Save className="w-4 h-4" /> Submit
+                            </button>
+                        </div>
+
+                        <div className="max-w-4xl mx-auto p-8 bg-white mt-8 shadow-xl border border-stone-200 min-h-[80vh]">
+                            <div className="mb-8 border-b-2 border-stone-800 pb-4">
+                                <h2 className="text-2xl font-bold uppercase tracking-wider text-center">Section 1: Multiple Choice</h2>
+                                <p className="text-center text-stone-600 italic mt-2">25 Questions (2 Marks Each)</p>
+                            </div>
+
+                            <div className="space-y-8">
+                                {QUESTIONS.map((q, index) => (
+                                    <div key={q.id} className="p-4 hover:bg-stone-50 transition rounded-lg border border-transparent hover:border-stone-200">
+                                        <div className="flex gap-4">
+                                            <span className="font-bold text-stone-400 text-xl select-none">{index + 1}.</span>
+                                            <div className="flex-1">
+                                                <p className="text-lg font-medium text-stone-800 mb-3">{q.question}</p>
+                                                
+                                                {q.data && q.data.type === 'table' && (
+                                                    <div className="my-4 overflow-x-auto">
+                                                        <table className="min-w-full text-sm border-collapse border border-stone-300">
+                                                            <tbody>
+                                                                {q.data.content.map((row, rIdx) => (
+                                                                    <tr key={rIdx} className={rIdx === 0 ? "bg-stone-100 font-bold" : ""}>
+                                                                        {row.map((cell, cIdx) => (
+                                                                            <td key={cIdx} className="border border-stone-300 px-3 py-1 text-center">{cell}</td>
+                                                                        ))}
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                )}
+
+                                                {q.type === 'mcq' ? (
+                                                    <div className="space-y-2">
+                                                        {q.options?.map((opt, optIdx) => (
+                                                            <label key={optIdx} className="flex items-start gap-3 cursor-pointer group">
+                                                                <input 
+                                                                    type="radio" 
+                                                                    name={`q-${q.id}`} 
+                                                                    className="mt-1.5"
+                                                                    checked={answers[q.id] === optIdx}
+                                                                    onChange={() => handleAnswerChange(q.id, optIdx)}
+                                                                />
+                                                                <span className={`text-stone-700 group-hover:text-stone-900 ${answers[q.id] === optIdx ? 'font-semibold' : ''}`}>
+                                                                    {opt}
+                                                                </span>
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="space-y-2 bg-blue-50/50 p-4 rounded border-l-4 border-blue-200">
+                                                        <label className="block text-xs font-bold text-stone-500 uppercase mb-1">Answer:</label>
+                                                        <input 
+                                                            type="text" 
+                                                            className="w-full border-b-2 border-stone-300 bg-transparent py-2 px-1 outline-none focus:border-blue-600 transition-colors font-mono text-stone-800"
+                                                            placeholder="Type your concise answer here..."
+                                                            value={answers[q.id] || ''}
+                                                            onChange={(e) => handleAnswerChange(q.id, e.target.value)}
+                                                        />
+                                                        <p className="text-xs text-stone-400 text-right mt-1">Keep it short. (1 Mark)</p>
+                                                    </div>
+                                                )}
+                                                
+                                                <div className="mt-4">
+                                                    <button 
+                                                        onClick={() => toggleHint(q.id)}
+                                                        className="text-xs font-bold text-blue-600 hover:text-blue-800 underline"
+                                                    >
+                                                        {showHints[q.id] ? "Hide Hint" : "Need a Hint?"}
+                                                    </button>
+                                                    {showHints[q.id] && (
+                                                        <div className="mt-2 text-sm bg-yellow-50 text-yellow-800 p-3 rounded border border-yellow-200 italic flex gap-2 animate-fadeIn">
+                                                            <AlertCircle />
+                                                            {q.hint}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                        {index === 24 && (
+                                            <div className="my-12 border-b-2 border-stone-800 pb-4">
+                                                <h2 className="text-2xl font-bold uppercase tracking-wider text-center">Section 2: Open-Ended</h2>
+                                                <p className="text-center text-stone-600 italic mt-2">10 Questions (1 Mark Each). <strong>Concise answers required.</strong></p>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="mt-12 pt-8 border-t border-stone-300 text-center">
+                                <p className="mb-4 text-stone-500">End of Question Paper</p>
+                                <button 
+                                    onClick={triggerSubmit}
+                                    className="bg-stone-900 text-white px-12 py-4 rounded text-xl font-bold hover:bg-stone-800 transition shadow-lg"
+                                >
+                                    Submit All Answers
+                                </button>
+                            </div>
+                        </div>
+
+                        {showConfirmModal && (
+                            <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
+                                <div className="bg-white rounded-lg shadow-2xl max-w-md w-full p-6 transform transition-all scale-100">
+                                    <h3 className="text-xl font-bold text-stone-900 mb-2">Confirm Submission</h3>
+                                    <p className="text-stone-600 mb-6">
+                                        Are you sure you want to finish the exam? You have {Object.keys(answers).length} out of {QUESTIONS.length} questions answered.
+                                        Once submitted, you cannot change your answers.
+                                    </p>
+                                    
+                                    <div className="flex gap-3 justify-end">
+                                        <button 
+                                            onClick={() => setShowConfirmModal(false)}
+                                            className="px-4 py-2 text-stone-600 hover:bg-stone-100 rounded transition font-bold"
+                                            disabled={isSubmitting}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button 
+                                            onClick={handleFinalSubmit}
+                                            disabled={isSubmitting}
+                                            className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition font-bold flex items-center gap-2"
+                                        >
+                                            {isSubmitting ? "Processing..." : "Submit Now"}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+
+            // --- REPORT SCREEN ---
+            const stats = calculateGrade();
+
+            return (
+                <div className="min-h-screen bg-stone-100 font-serif p-8">
+                    <div className="max-w-4xl mx-auto space-y-6">
+                        <div className="bg-white p-8 rounded-lg shadow-lg border-t-8 border-blue-600">
+                            <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
+                                <div>
+                                    <h1 className="text-3xl font-bold text-stone-900">Grading Report</h1>
+                                    <p className="text-stone-600 mt-1">Student: {studentName} | ID: {studentNumber}</p>
+                                </div>
+                                <div className="text-left md:text-right mt-4 md:mt-0">
+                                    <div className="text-5xl font-bold text-blue-600">{stats.percentage}%</div>
+                                    <p className="text-stone-500 font-bold">{stats.totalScore} / {stats.maxScore} Marks</p>
+                                </div>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+                                <div className="bg-stone-50 p-4 rounded border border-stone-200">
+                                    <h3 className="font-bold text-stone-700 mb-2">Theoretical Accuracy</h3>
+                                    <div className="w-full bg-stone-200 rounded-full h-2.5">
+                                        <div className="bg-green-500 h-2.5 rounded-full transition-all duration-1000" style={{ width: `${stats.theoreticalPercentage}%` }}></div>
+                                    </div>
+                                    <p className="text-right text-sm font-bold mt-1 text-stone-600">{stats.theoreticalPercentage}%</p>
+                                </div>
+                                <div className="bg-stone-50 p-4 rounded border border-stone-200">
+                                    <h3 className="font-bold text-stone-700 mb-2">Analytical Accuracy</h3>
+                                    <div className="w-full bg-stone-200 rounded-full h-2.5">
+                                        <div className="bg-purple-500 h-2.5 rounded-full transition-all duration-1000" style={{ width: `${stats.analyticalPercentage}%` }}></div>
+                                    </div>
+                                    <p className="text-right text-sm font-bold mt-1 text-stone-600">{stats.analyticalPercentage}%</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <div className="bg-white p-6 rounded-lg shadow border-l-4 border-green-500">
+                                <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
+                                    <CheckCircle className="text-green-500" /> Key Strengths
+                                </h3>
+                                <ul className="list-disc list-inside text-stone-700 space-y-2">
+                                    {stats.theoreticalPercentage >= 70 && <li>Strong grasp of wave definitions and core concepts.</li>}
+                                    {stats.analyticalPercentage >= 70 && <li>Excellent ability to apply physics formulas to data.</li>}
+                                    {stats.theoreticalPercentage < 70 && stats.analyticalPercentage < 70 && <li>Good effort! Review the basics to build a stronger foundation.</li>}
+                                </ul>
+                            </div>
+                            <div className="bg-white p-6 rounded-lg shadow border-l-4 border-amber-500">
+                                <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
+                                    <AlertTriangle className="text-amber-500" /> Prep Plan
+                                </h3>
+                                <ul className="list-disc list-inside text-stone-700 space-y-2">
+                                    {stats.theoreticalPercentage < 70 && <li>Review: Anatomy of a wave and difference between Transverse/Longitudinal.</li>}
+                                    {stats.analyticalPercentage < 70 && <li>Practice: Calculating Wave Speed (v=fλ) and analyzing graphs.</li>}
+                                    <li>Action: Download the answer key below and review incorrect answers.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-4">
+                            <button onClick={() => window.location.reload()} className="px-6 py-3 rounded text-stone-600 font-bold hover:bg-stone-200 transition">Retake Exam</button>
+                            <button onClick={() => downloadReport(stats)} className="bg-blue-600 text-white px-6 py-3 rounded font-bold hover:bg-blue-700 transition flex items-center gap-2 shadow-lg"><Download /> Download Full Report & Key</button>
+                        </div>
+
+                        <div className="bg-white p-8 rounded-lg shadow-lg">
+                            <h3 className="text-xl font-bold mb-6 border-b pb-2">Detailed Answer Key</h3>
+                            <div className="space-y-6">
+                                {stats.reportData.map((item) => (
+                                    <div key={item.id} className={`p-4 rounded border ${item.correct ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
+                                        <div className="flex gap-3 items-start">
+                                            {item.correct ? <CheckCircle className="text-green-600 w-6 h-6 shrink-0 mt-0.5" /> : <XCircle className="text-red-600 w-6 h-6 shrink-0 mt-0.5" />}
+                                            <div className="w-full">
+                                                <p className="font-bold text-stone-800 text-lg">Q{item.id}: {item.question}</p>
+                                                <div className="mt-3 text-sm grid gap-2">
+                                                    <div className="flex flex-col sm:flex-row gap-2">
+                                                        <span className="font-bold min-w-[120px]">Your Answer:</span>
+                                                        <span className={`${item.userAnswer ? 'text-stone-800' : 'text-stone-400 italic'}`}>{item.userAnswer || "(No Answer)"}</span>
+                                                    </div>
+                                                    {!item.correct && (
+                                                        <div className="flex flex-col sm:flex-row gap-2">
+                                                            <span className="font-bold min-w-[120px] text-red-700">Correct Answer:</span>
+                                                            <span className="text-stone-800 font-medium">{item.correctAnswerDisplay}</span>
+                                                        </div>
+                                                    )}
+                                                    {item.type === 'text' && (
+                                                        <div className="flex flex-col sm:flex-row gap-2">
+                                                            <span className="font-bold min-w-[120px] text-purple-700">Grading Note:</span>
+                                                            <span className="text-stone-600 italic">{item.correct ? "Keyword Match Found (Auto-Graded)" : "No matching keywords found or empty answer."}</span>
+                                                        </div>
+                                                    )}
+                                                    <div className="mt-2 bg-blue-50/50 p-3 rounded border border-blue-100 text-stone-700 italic">
+                                                        <span className="font-bold not-italic text-blue-800 mr-2">Explanation:</span>
+                                                        {item.explanation}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ExamApp />);
+    </script>
+</body>
+</html>
